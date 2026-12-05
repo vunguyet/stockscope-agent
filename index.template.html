@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StockScope Agent — Research-to-Portfolio Agent for Tokenized Stocks on Base</title>
+<style>
+  :root{--bg:#0a0e1a;--card:#121829;--card2:#0e1424;--line:#22304f;--txt:#e8edf7;--mut:#8fa1c2;--blue:#0052ff;--blue2:#3b82f6;--grn:#22c55e;--amb:#f59e0b;--red:#ef4444}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  header{padding:28px 20px 8px;max-width:1080px;margin:0 auto}
+  h1{font-size:30px;margin:0 0 4px} h1 .b{color:var(--blue2)}
+  .tag{color:var(--mut);font-size:15px;margin:0}
+  .badge{display:inline-block;background:var(--blue);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;margin-bottom:10px}
+  main{max-width:1080px;margin:0 auto;padding:12px 20px 40px}
+  .disc{background:#2a1414;border:1px solid #5b2323;color:#fca5a5;border-radius:10px;padding:10px 14px;font-size:13.5px;margin:14px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+  .status{font-size:13px;color:var(--mut)} .status b{color:var(--grn)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+  label{font-size:13px;color:var(--mut);display:block;margin-bottom:6px}
+  select,input{width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px;font-size:15px}
+  button{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:16px;font-weight:600;cursor:pointer;margin-top:14px}
+  button:hover{background:#1a68ff}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--mut);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .bar{height:8px;background:#1c2947;border-radius:99px;overflow:hidden;min-width:110px}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--blue2))}
+  .sym{font-weight:700} .addr{color:var(--mut);font-size:11.5px;font-family:ui-monospace,monospace}
+  .rat{color:var(--mut);font-size:12.5px}
+  .risk{display:flex;align-items:center;gap:16px}
+  .risknum{font-size:42px;font-weight:800}
+  .pill{border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px;color:#06130a}
+  .ok{color:var(--grn)} .bad{color:var(--red)}
+  .checks{list-style:none;padding:0;margin:8px 0 0} .checks li{padding:3px 0;font-size:14px}
+  .search{margin-bottom:10px}
+  footer{color:var(--mut);font-size:12.5px;max-width:1080px;margin:0 auto;padding:0 20px 34px;line-height:1.6}
+  a{color:var(--blue2)}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">BASE · STOCKS MAXXING SEASON · AGENTIC STOCK FINANCE</span>
+  <h1>StockScope <span class="b">Agent</span></h1>
+  <p class="tag">A research-to-portfolio agent for tokenized stocks on Base. Pick a theme, a budget and a risk profile — the agent reads live on-chain stock data and explains every allocation it makes.</p>
+</header>
+<main>
+  <div class="disc"><b>Research only — not financial advice, and no trading.</b> StockScope never places orders, swaps tokens, or takes custody. It generates a hypothetical sample portfolio for education, from live public data. Projects enabling trading for US users are out of scope for this quest — and out of scope for this app, by design.</div>
+
+  <div class="card">
+    <div class="status" id="status">Loading tokenized-stock universe…</div>
+    <div class="grid" style="margin-top:14px">
+      <div><label for="theme">Theme</label><select id="theme"></select></div>
+      <div><label for="budget">Sample budget (USD)</label><input id="budget" type="number" value="10000" min="100" step="100"></div>
+      <div><label for="profile">Risk profile</label><select id="profile"></select></div>
+    </div>
+    <button id="go">🤖 Ask the agent</button>
+  </div>
+
+  <div class="card" id="result" style="display:none">
+    <h2 style="margin-top:0">Sample portfolio <span id="pMeta" style="color:var(--mut);font-size:14px"></span></h2>
+    <div class="risk">
+      <div class="risknum" id="riskNum">–</div>
+      <div><span class="pill" id="riskBand">–</span>
+      <div style="color:var(--mut);font-size:13px;margin-top:6px" id="riskWhy"></div></div>
+    </div>
+    <table id="ptable"><thead><tr>
+      <th>Tokenized stock</th><th style="min-width:130px">Allocation</th><th class="num">Weight</th><th class="num">Amount</th><th class="num">NAV / token</th><th class="num">≈ Tokens</th><th>Agent rationale</th>
+    </tr></thead><tbody></tbody></table>
+    <h3>Agent checks</h3>
+    <ul class="checks" id="checks"></ul>
+    <p class="addr" id="fingerprint"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Live universe — tokenized stocks on Base</h2>
+    <input class="search" id="q" type="search" placeholder="Search symbol or company… (e.g. NVDA, Apple)">
+    <div style="max-height:380px;overflow:auto">
+    <table id="utable"><thead><tr><th>Symbol</th><th>Company</th><th class="num">NAV (Chainlink ref.)</th><th class="num">On-chain supply</th><th>Contract (Base)</th></tr></thead><tbody></tbody></table>
+    </div>
+    <p class="status">NAV = latest Chainlink-based reference value published via the Coinbase Tokenized Stocks API; “—” means no NAV feed is published for that token yet. Supply is the token’s normalized total supply; the agent cross-checks supplies against direct Base mainnet RPC reads.</p>
+  </div>
+</main>
+<footer>
+  Data: Coinbase Tokenized Stocks API (<a href="https://api.coinbase.com/v1/tokenized-stocks">api.coinbase.com/v1/tokenized-stocks</a>, documented at <a href="https://docs.base.org/sdks/tokenized-stocks/overview">docs.base.org</a>) and direct reads from Base mainnet RPC (mainnet.base.org). Tokens are B20 native tokens on Base; identify them by contract address, never by ticker alone.
+  Built for Base Builder Quest — Stocks Maxxing Season, Agentic Stock Finance track. Research &amp; education only; nothing here is financial advice or an offer to buy or sell any security.
+</footer>
+
+<script>
+/*__AGENT_JS__*/
+</script>
+<script>
+var SNAPSHOT = /*__SNAPSHOT__*/;
+var TOKENS = SNAPSHOT.tokens, DATA_MODE = 'snapshot';
+var RPC = 'https://mainnet.base.org';
+
+function $(id){return document.getElementById(id);}
+function fmt(n,d){return n==null?'—':Number(n).toLocaleString('en-US',{maximumFractionDigits:d==null?2:d});}
+
+function renderUniverse(filter){
+  var rows = TOKENS.filter(function(t){return !filter || (t.symbol+' '+t.name).toLowerCase().includes(filter.toLowerCase());})
+    .slice(0,120).map(function(t){
+      return '<tr><td class="sym">'+t.symbol+'</td><td>'+t.name+'</td><td class="num">'+(t.nav_price?'$'+fmt(t.nav_price):'—')+'</td><td class="num">'+fmt(t.total_supply,1)+'</td><td class="addr">'+t.contract_address+'</td></tr>';
+    }).join('');
+  document.querySelector('#utable tbody').innerHTML = rows || '<tr><td colspan="5">No matches.</td></tr>';
+}
+
+function setStatus(){
+  $('status').innerHTML = 'Universe: <b>'+TOKENS.length+' live tokenized stocks</b> · mode: <b>'+DATA_MODE+'</b>'+
+    (DATA_MODE==='snapshot' ? ' (verified snapshot fetched '+SNAPSHOT.fetched_at+' from the live API; run <code>node server.js</code> for fully live mode — the API sends no CORS headers)' : '')+
+    ' · source: Coinbase Tokenized Stocks API / Base mainnet';
+}
+
+/* Direct on-chain totalSupply() read for cross-checking (B20 tokens are ERC-20 readable). */
+function rpcTotalSupply(addr){
+  return fetch(RPC,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_call',params:[{to:addr,data:'0x18160ddd'},'latest']})})
+    .then(function(r){return r.json();})
+    .then(function(j){ return j.result ? parseInt(j.result,16) : null; }).catch(function(){return null;});
+}
+
+function fingerprint(str){var h1=0xdeadbeef,h2=0x41c6ce57;for(var i=0;i<str.length;i++){var ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0');}
+
+function generate(){
+  var p = StockAgent.generatePortfolio(TOKENS,{theme:$('theme').value, profile:$('profile').value, budget:Number($('budget').value)});
+  $('result').style.display='block';
+  $('pMeta').textContent = '· '+p.themeLabel+' · '+p.profileLabel+' · $'+fmt(p.budget,0)+' sample budget';
+  $('riskNum').textContent = p.riskScore;
+  var band=$('riskBand'); band.textContent=p.riskBand+' risk';
+  band.style.background = p.riskBand==='Low'?'#22c55e':p.riskBand==='Moderate'?'#f59e0b':'#ef4444';
+  $('riskWhy').textContent = 'Concentration HHI '+p.hhi+' across '+p.positions.length+' positions. Score blends concentration and curated per-name volatility classes — fully deterministic, no black box.';
+  document.querySelector('#ptable tbody').innerHTML = p.positions.map(function(x){
+    return '<tr><td><span class="sym">'+x.symbol+'</span> '+x.name+'<div class="addr">'+x.address+'</div></td>'+
+    '<td><div class="bar"><i style="width:'+Math.min(x.weightPct*2.6,100)+'%"></i></div></td>'+
+    '<td class="num"><b>'+x.weightPct.toFixed(2)+'%</b></td><td class="num">$'+fmt(x.usd)+'</td>'+
+    '<td class="num">'+(x.navPrice?'$'+fmt(x.navPrice):'—')+'</td><td class="num">'+(x.units?fmt(x.units,4):'—')+'</td>'+
+    '<td class="rat">'+x.rationale+'</td></tr>';
+  }).join('');
+  $('checks').innerHTML = p.checks.map(function(c){return '<li><span class="'+(c.ok?'ok':'bad')+'">'+(c.ok?'✓':'✗')+'</span> '+c.text+'</li>';}).join('');
+  var fp = fingerprint(JSON.stringify(p.positions.map(function(x){return [x.symbol,x.weightPct];})));
+  $('fingerprint').textContent = 'Portfolio fingerprint (cyrb53, display only): '+fp+' · generated '+p.generatedAt+' · universe of '+p.universeSize+' live tokens';
+  // Cross-check supplies on-chain for the chosen names (live RPC read)
+  Promise.all(p.positions.slice(0,4).map(function(x){return rpcTotalSupply(x.address);})).then(function(vals){
+    var ok = vals.filter(function(v){return v!=null;}).length;
+    if(ok) $('fingerprint').textContent += ' · on-chain totalSupply() cross-check via Base RPC: '+ok+'/4 names answered live';
+  });
+}
+
+function init(){
+  var th=$('theme'); Object.keys(StockAgent.THEMES).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=StockAgent.THEMES[k].label+' — '+StockAgent.THEMES[k].blurb;th.appendChild(o);});
+  var pr=$('profile'); Object.keys(StockAgent.PROFILES).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=StockAgent.PROFILES[k].label+' (max '+StockAgent.PROFILES[k].maxPositions+' positions, cap '+StockAgent.PROFILES[k].capPct+'%)';pr.appendChild(o);});
+  pr.value='balanced';
+  $('q').addEventListener('input',function(){renderUniverse(this.value);});
+  $('go').addEventListener('click',generate);
+  renderUniverse(''); setStatus(); generate();
+  // Try live API via the local proxy (server.js). Direct browser calls to the
+  // API are blocked by CORS — that failure is expected and handled silently.
+  fetch('/api/tokens').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
+    if(d.tokens && d.tokens.length){ TOKENS=d.tokens; DATA_MODE='LIVE via local proxy ('+d.fetched_at+')'; setStatus(); renderUniverse($('q').value); generate(); }
+  }).catch(function(){});
+}
+init();
+</script>
+</body>
+</html>

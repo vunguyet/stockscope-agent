@@ -1,0 +1,1 @@
+{"description":"StockScope Agent — research-to-portfolio agent for tokenized stocks on Base (Agentic Stock Finance). Research only, no trading.","devDependencies":{"ethers":"^6.13.0"},"license":"MIT","name":"stockscope-agent","scripts":{"deploy:sepolia":"node scripts/deploy.js","start":"node server.js","test":"node test/agent.test.js"},"type":"commonjs","version":"1.0.0"}
